@@ -39,6 +39,9 @@ let gt = Fixed_compare.gt
 let gte = Fixed_compare.gte
 let is_zero = Fixed_compare.is_zero
 let is_not_zero = Fixed_compare.is_not_zero
+let greater_than_zero = Fixed_compare.greater_than_zero
+let abs = Fixed_compare.abs
+let max = Fixed_compare.max
 let lossless_resize = Resize.lossless
 let safe_resize = Resize.safe
 let unsafe_resize = Resize.unsafe
@@ -54,6 +57,8 @@ let inverse_lookup_rom = Inverse_lookup_rom_node.node
 module Fixed_op = Fixed_op.Op
 module Function_tag = Function_tag
 module Of_interface = Of_interface
+module Wrap_combinational_function = Wrap_combinational_function
+module Rom = Rom
 
 module Resize = struct
   open Function_tag.Resize

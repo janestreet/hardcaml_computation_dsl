@@ -71,7 +71,7 @@ struct
     in
     (* Because we know the output is always unsigned, drop the top sign bit from the
        inverse ROM. *)
-    { Output.q = Signal.drop_top ~width:1 q; overflow = error }
+    { Data.q = Signal.drop_top ~width:1 q; overflow = error }
   ;;
 end
 
@@ -83,15 +83,13 @@ let node ?(shared = false) ?label ~rom_latency ~output_f_bits a =
     end)
   in
   M.validate_input_precisions [ Node.precision a ];
-  Node.generic_function
+  Node.generic_function_single
     ?label
-    ~metadata:
-      { tag = M.tag
-      ; latency = M.latency
-      ; infer_output_precision = M.infer_output_precision
-      ; create = M.create
-      ; propagate_input_overflows = None
-      }
+    ~tag:M.tag
+    ~latency:M.latency
+    ~infer_output_precision:M.infer_output_precision
+    ~create:M.create
+    ~propagate_input_overflows:None
     ~shared
     [ a ]
 ;;

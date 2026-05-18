@@ -92,11 +92,11 @@ struct
     in
     let create_valid _scope ~clocking:_ ~build_mode:_ ~input_precisions (inputs : Input.t)
       =
-      { Output.q = (create ~input_precisions inputs).valid; overflow = Signal.gnd }
+      { Data.q = (create ~input_precisions inputs).valid; overflow = Signal.gnd }
     in
     let create_value _scope ~clocking:_ ~build_mode:_ ~input_precisions (inputs : Input.t)
       =
-      { Output.q = (create ~input_precisions inputs).value; overflow = Signal.gnd }
+      { Data.q = (create ~input_precisions inputs).value; overflow = Signal.gnd }
     in
     let propagate_input_overflows_valid =
       Some (fun ~clocking:_ inputs -> (propagate_input_overflows inputs).valid)
@@ -106,29 +106,25 @@ struct
     in
     let tag = Function_tag.to_string tag in
     { With_valid.valid =
-        Node.generic_function
+        Node.generic_function_single
           ?label:(Option.map label ~f:(fun v -> v ^ "_valid"))
-          ~metadata:
-            { tag
-            ; latency = 0
-            ; infer_output_precision =
-                validate_input_precisions_and_return_output_precision ~which:`Valid
-            ; create = create_valid
-            ; propagate_input_overflows = propagate_input_overflows_valid
-            }
+          ~tag
+          ~latency:0
+          ~infer_output_precision:
+            (validate_input_precisions_and_return_output_precision ~which:`Valid)
+          ~create:create_valid
+          ~propagate_input_overflows:propagate_input_overflows_valid
           ~shared:false
           (valids @ values)
     ; value =
-        Node.generic_function
+        Node.generic_function_single
           ?label:(Option.map label ~f:(fun v -> v ^ "_value"))
-          ~metadata:
-            { tag
-            ; latency = 0
-            ; infer_output_precision =
-                validate_input_precisions_and_return_output_precision ~which:`Value
-            ; create = create_value
-            ; propagate_input_overflows = propagate_input_overflows_value
-            }
+          ~tag
+          ~latency:0
+          ~infer_output_precision:
+            (validate_input_precisions_and_return_output_precision ~which:`Value)
+          ~create:create_value
+          ~propagate_input_overflows:propagate_input_overflows_value
           ~shared:false
           (valids @ values)
     }

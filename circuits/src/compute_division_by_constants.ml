@@ -209,7 +209,6 @@ struct
     include Hardcaml_computation_dsl_standard_functions
 
     let ( - ) a b = subtract a b
-    let ( * ) a b = multiply a b
     let pipeline = pipeline
   end
 
@@ -367,11 +366,16 @@ struct
       let unsigned_q2_precision = Precision.unsigned_int unsigned_q2_bits in
       let open Dsl_utils in
       let unsigned_q2 =
+        let width1 = Node.precision unsigned_q1 |> Precision.width in
+        let width2 = Node.precision coefficients.m |> Precision.width in
+        let label =
+          [%string "unsigned_q2_division_multiply__%{width1#Int}x%{width2#Int}"]
+        in
         srl
           (pipeline
              ~n:division_multiply_cycles
-             ~label:"multiply"
-             (unsigned_q1 * coefficients.m))
+             ~label
+             (multiply ~label unsigned_q1 coefficients.m))
           coefficients.k
         |> unsafe_resize ~precision:unsigned_q2_precision
       in
@@ -422,10 +426,11 @@ struct
       let r2_precision = Precision.unsigned_int r2_bits in
       let open Dsl_utils in
       let q2_scaled_by_divisor' =
+        let label = "div_by_const_remainder_multiply" in
         pipeline
-          ~label:"div_by_const_remainder_multiply"
+          ~label
           ~n:remainder_multiply_cycles
-          (q2 * coefficients.divisor')
+          (multiply ~label q2 coefficients.divisor')
       in
       let r2 = q1 - q2_scaled_by_divisor' |> unsafe_resize ~precision:r2_precision in
       let r3 =

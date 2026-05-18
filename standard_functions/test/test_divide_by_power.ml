@@ -1,6 +1,5 @@
 open Core
 open Hardcaml
-open Hardcaml_waveterm
 
 module Divide_by_power =
   Hardcaml_computation_dsl_standard_functions.Hardcaml.Divide_by_power
@@ -258,7 +257,9 @@ module Make (Config : Divide_by_power.Config) = struct
              { Step.input_hold with
                valid = Bits.vdd
              ; dividend =
-                 Bits.of_bigint ~width:Divide_by_power.I.port_widths.dividend dividend
+                 Bits.of_bigint_trunc
+                   ~width:Divide_by_power.I.port_widths.dividend
+                   dividend
              ; pow = Bits.of_signed_int ~width:Divide_by_power.I.port_widths.pow pow
              }
            : Step.O_data.t);
@@ -295,13 +296,7 @@ module Make (Config : Divide_by_power.Config) = struct
            ~build_mode:Simulation
            (Scope.create ~auto_label_hierarchical_ports:true ~flatten_design:true ()))
     in
-    let waves, sim =
-      if debug
-      then (
-        let waves, sim = Waveform.create sim in
-        Some waves, sim)
-      else None, sim
-    in
+    let waves, sim = Cyclesim.Waveform.create_if ~enabled:debug sim in
     if debug
     then
       at_exit (fun () ->

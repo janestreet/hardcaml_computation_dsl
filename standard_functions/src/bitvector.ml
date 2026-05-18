@@ -15,7 +15,7 @@ let validate_precision ~allow_signed (p : Precision.t) =
           (p : Precision.t)]
 ;;
 
-let concat_lsb ?label (input_nodes : N.t list) : N.t =
+let concat_lsb ?label (input_nodes : N.t list) =
   let create
     (_ : Scope.t)
     ~clocking:_
@@ -24,29 +24,26 @@ let concat_lsb ?label (input_nodes : N.t list) : N.t =
     (inputs : F.Input.t)
     =
     let open Signal in
-    { F.Output.q = concat_lsb inputs; overflow = gnd }
+    { F.Data.q = concat_lsb inputs; overflow = gnd }
   in
-  N.generic_function
+  N.generic_function_single
     ?label
-    ~metadata:
-      { tag = "concat"
-      ; latency = 0
-      ; infer_output_precision =
-          (fun (precisions : Precision.t list) ->
-            let total_bits =
-              List.sum (module Int) precisions ~f:(fun p ->
-                validate_precision ~allow_signed:false p;
-                p.i_bits)
-            in
-            { signed = false; i_bits = total_bits; f_bits = 0 })
-      ; create
-      ; propagate_input_overflows = None
-      }
+    ~tag:"concat"
+    ~latency:0
+    ~infer_output_precision:(fun (precisions : Precision.t list) ->
+      let total_bits =
+        List.sum (module Int) precisions ~f:(fun p ->
+          validate_precision ~allow_signed:false p;
+          p.i_bits)
+      in
+      { Precision.signed = false; i_bits = total_bits; f_bits = 0 })
+    ~create
+    ~propagate_input_overflows:None
     ~shared:false
     input_nodes
 ;;
 
-let select ?label ?(allow_signed = false) ~high ~low (input_node : N.t) : N.t =
+let select ?label ?(allow_signed = false) ~high ~low (input_node : N.t) =
   let create
     (_ : Scope.t)
     ~clocking:_
@@ -60,20 +57,17 @@ let select ?label ?(allow_signed = false) ~high ~low (input_node : N.t) : N.t =
       | [ hd ] -> hd
       | _ -> failwith "Expected exactly one input"
     in
-    { F.Output.q = select ~high ~low input; overflow = gnd }
+    { F.Data.q = select ~high ~low input; overflow = gnd }
   in
-  N.generic_function
+  N.generic_function_single
     ?label
-    ~metadata:
-      { tag = "select"
-      ; latency = 0
-      ; infer_output_precision =
-          (fun (precisions : Precision.t list) ->
-            List.iter precisions ~f:(validate_precision ~allow_signed);
-            { Precision.i_bits = high - low + 1; f_bits = 0; signed = false })
-      ; create
-      ; propagate_input_overflows = None
-      }
+    ~tag:"select"
+    ~latency:0
+    ~infer_output_precision:(fun (precisions : Precision.t list) ->
+      List.iter precisions ~f:(validate_precision ~allow_signed);
+      { Precision.i_bits = high - low + 1; f_bits = 0; signed = false })
+    ~create
+    ~propagate_input_overflows:None
     ~shared:false
     [ input_node ]
 ;;
@@ -97,7 +91,7 @@ let sel_bottom ?label ?allow_signed ~width n =
   select ?allow_signed ?label ~high:(width - 1) ~low:0 n
 ;;
 
-let bitwise_not ?label ?(allow_signed = false) (input_node : N.t) : N.t =
+let bitwise_not ?label ?(allow_signed = false) (input_node : N.t) =
   let create
     (_ : Scope.t)
     ~clocking:_
@@ -111,23 +105,20 @@ let bitwise_not ?label ?(allow_signed = false) (input_node : N.t) : N.t =
       | [ hd ] -> hd
       | _ -> failwith "Expected one input"
     in
-    { F.Output.q = ~:input; overflow = gnd }
+    { F.Data.q = ~:input; overflow = gnd }
   in
-  N.generic_function
+  N.generic_function_single
     ?label
-    ~metadata:
-      { tag = "bitwise_not"
-      ; latency = 0
-      ; infer_output_precision =
-          (fun (precisions : Precision.t list) ->
-            match precisions with
-            | [ p ] ->
-              validate_precision ~allow_signed p;
-              p
-            | _ -> failwith "Expected one input precision")
-      ; create
-      ; propagate_input_overflows = None
-      }
+    ~tag:"bitwise_not"
+    ~latency:0
+    ~infer_output_precision:(fun (precisions : Precision.t list) ->
+      match precisions with
+      | [ p ] ->
+        validate_precision ~allow_signed p;
+        p
+      | _ -> failwith "Expected one input precision")
+    ~create
+    ~propagate_input_overflows:None
     ~shared:false
     [ input_node ]
 ;;
@@ -139,7 +130,6 @@ let bitwise_binop
   ?(allow_signed = false)
   (input_node1 : N.t)
   (input_node2 : N.t)
-  : N.t
   =
   let create
     (_ : Scope.t)
@@ -154,31 +144,28 @@ let bitwise_binop
       | [ a; b ] -> a, b
       | _ -> failwith "Expected exactly two inputs"
     in
-    { F.Output.q = op input1 input2; overflow = gnd }
+    { F.Data.q = op input1 input2; overflow = gnd }
   in
-  N.generic_function
+  N.generic_function_single
     ?label
-    ~metadata:
-      { tag
-      ; latency = 0
-      ; infer_output_precision =
-          (fun (precisions : Precision.t list) ->
-            match precisions with
-            | [ p1; p2 ] ->
-              validate_precision ~allow_signed p1;
-              validate_precision ~allow_signed p2;
-              if not (Precision.equal p1 p2)
-              then
-                raise_s
-                  [%message
-                    "Bitwise operations require inputs to have the same precision"
-                      (p1 : Precision.t)
-                      (p2 : Precision.t)];
-              p1
-            | _ -> failwith "Expected two input precisions")
-      ; create
-      ; propagate_input_overflows = None
-      }
+    ~tag
+    ~latency:0
+    ~infer_output_precision:(fun (precisions : Precision.t list) ->
+      match precisions with
+      | [ p1; p2 ] ->
+        validate_precision ~allow_signed p1;
+        validate_precision ~allow_signed p2;
+        if not (Precision.equal p1 p2)
+        then
+          raise_s
+            [%message
+              "Bitwise operations require inputs to have the same precision"
+                (p1 : Precision.t)
+                (p2 : Precision.t)];
+        p1
+      | _ -> failwith "Expected two input precisions")
+    ~create
+    ~propagate_input_overflows:None
     ~shared:false
     [ input_node1; input_node2 ]
 ;;

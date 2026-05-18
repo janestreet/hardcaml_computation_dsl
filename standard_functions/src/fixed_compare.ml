@@ -22,7 +22,7 @@ struct
           "[Fixed_compare] expects two inputs." (input_precisions : Precision.t list)]
   ;;
 
-  let infer_output_precision = Fn.const Precision.bool
+  let infer_output_precision _ = Precision.bool
 
   let create _scope ~clocking:_ ~build_mode:_ ~input_precisions (inputs : Input.t) =
     let compare_is_signed = fixed_compare_is_signed input_precisions in
@@ -55,9 +55,7 @@ struct
         in
         Fixed_point.create input_precision.f_bits extended_input)
     in
-    { Output.q = op (List.nth_exn inputs 0) (List.nth_exn inputs 1)
-    ; overflow = Signal.gnd
-    }
+    { Data.q = op (List.nth_exn inputs 0) (List.nth_exn inputs 1); overflow = Signal.gnd }
   ;;
 end
 
@@ -84,20 +82,25 @@ module Gte = Compare (struct
 module type Arg = sig
   val infer_output_precision : Precision.t list -> Precision.t
   val tag : string
-  val create : Function.Create.t
+
+  val create
+    :  Scope.t
+    -> clocking:Signal.t Clocking.t
+    -> build_mode:Build_mode.t
+    -> input_precisions:Precision.t list
+    -> Input.t
+    -> Signal.t Data.t
 end
 
 let node (module M : Arg) ?(shared = false) ?label a b =
   let open M in
-  Node.generic_function
+  Node.generic_function_single
     ?label
-    ~metadata:
-      { tag
-      ; latency = 0
-      ; infer_output_precision
-      ; create
-      ; propagate_input_overflows = None
-      }
+    ~tag
+    ~latency:0
+    ~infer_output_precision
+    ~create
+    ~propagate_input_overflows:None
     ~shared
     [ a; b ]
 ;;
@@ -117,3 +120,40 @@ let is_zero arg =
 ;;
 
 let is_not_zero arg = Fixed_op.logical_not (is_zero arg)
+
+let greater_than_zero arg =
+  let zero =
+    let precision = Node.precision arg in
+    Node.constant ~precision ~label:"zero" ~value:0 ()
+  in
+  gt arg zero
+;;
+
+let abs x =
+  let x_precision = Node.precision x in
+  [%test_result: bool]
+    x_precision.signed
+    ~expect:true
+    ~message:"Don't take abs() of an unsigned value.";
+  let negative_x = Fixed_op.negate x in
+  let padded_x =
+    let negative_x_precision = Node.precision negative_x in
+    assert (
+      Precision.equal
+        negative_x_precision
+        { x_precision with i_bits = x_precision.i_bits + 1 });
+    (* This is always safe because [negative_x] will always have a wider precision than
+       [x], as asserted above. *)
+    Resize.unsafe ~precision:negative_x_precision x
+  in
+  let res = Fixed_op.mux2 (greater_than_zero x) padded_x negative_x in
+  (* We can cast this to be unsigned unsafely because we know the output will always be
+     unsigned.
+  *)
+  Resize.unsafe ~precision:{ x_precision with signed = false } res
+;;
+
+let max a b =
+  let a_greater_than_b = gt a b in
+  Fixed_op.mux2 a_greater_than_b a b
+;;

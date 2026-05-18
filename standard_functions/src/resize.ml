@@ -81,7 +81,7 @@ struct
     let ( |: ) = Signal.( |: ) in
     let ( ~: ) = Signal.( ~: ) in
     let check_overflow_for_safety = ~:doesn't_overflow |: casting_negative_to_unsigned in
-    { Output.q = Output_fixed_point.signal q
+    { Data.q = Output_fixed_point.signal q
     ; overflow =
         (match is_safe with
          | Unsafe -> Signal.gnd
@@ -113,15 +113,13 @@ struct
         let round = round
         let overflow = overflow
       end) in
-    Node.generic_function
+    Node.generic_function_single
       ?label
-      ~metadata:
-        { tag
-        ; latency = 0
-        ; infer_output_precision
-        ; create
-        ; propagate_input_overflows = None
-        }
+      ~tag
+      ~latency:0
+      ~infer_output_precision
+      ~create
+      ~propagate_input_overflows:None
       ~shared:false
       [ a ]
   ;;

@@ -14,7 +14,7 @@ struct
     to_string (Shift shift)
   ;;
 
-  let infer_output_precision (input_precisions : Precision.t list) =
+  let infer_single_output_precision (input_precisions : Precision.t list) =
     let val_precision, shift_precision =
       match input_precisions with
       | [ a; b ] -> a, b
@@ -35,9 +35,11 @@ struct
       { val_precision with f_bits = val_precision.f_bits + max_shift }
   ;;
 
+  let infer_output_precision = infer_single_output_precision
+
   let create _scope ~clocking:_ ~build_mode:_ ~input_precisions (inputs : Input.t) =
     let input_precision = List.nth_exn input_precisions 0 in
-    let output_precision = infer_output_precision input_precisions in
+    let output_precision = infer_single_output_precision input_precisions in
     let open Signal in
     let value =
       let raw_value = List.nth_exn inputs 0 in
@@ -57,7 +59,7 @@ struct
       | Right_logical -> srl
     in
     let shift = List.nth_exn inputs 1 in
-    { Output.q = log_shift ~f:op value ~by:shift; overflow = Signal.gnd }
+    { Data.q = log_shift ~f:op value ~by:shift; overflow = Signal.gnd }
   ;;
 end
 
@@ -65,15 +67,13 @@ let node ~shift ?label a b =
   let open Shift (struct
       let shift = shift
     end) in
-  Node.generic_function
+  Node.generic_function_single
     ?label
-    ~metadata:
-      { tag
-      ; latency = 0
-      ; infer_output_precision
-      ; create
-      ; propagate_input_overflows = None
-      }
+    ~tag
+    ~latency:0
+    ~infer_output_precision
+    ~create
+    ~propagate_input_overflows:None
     ~shared:false
     [ a; b ]
 ;;

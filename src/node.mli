@@ -1,5 +1,7 @@
 (** A single node in the computation DSL. *)
 
+open Hardcaml
+
 type t = private
   | Input of
       { id : int
@@ -17,7 +19,7 @@ type t = private
           construction. *)
       ; shared : bool
       ; inputs : t list
-      ; precision : Precision.t
+      ; precisions : Precision.t list
       }
   (** Supports [Constant] that isn't actually a Hardcaml constant, in case we know
       semantically that it stays valid through the computation. *)
@@ -25,7 +27,18 @@ type t = private
       { id : int
       ; label : string
       ; precision : Precision.t
-      ; value : int option
+      ; value : Bits.t option
+      }
+  (** The function output buffer is a special node that must follow every function node to
+      select a single one of the function node's outputs. The graph construction pass
+      verifies and uses this invariant to properly propagate precisions and overflow
+      information from the function's list of outputs to downstream nodes. *)
+  | Function_output_buffer of
+      { id : int
+      ; label : string option
+      ; input_function_node : t
+      ; input_function_index : int
+      ; precision : Precision.t
       }
 [@@deriving sexp_of]
 
@@ -47,10 +60,25 @@ val latency : t -> int option
 
 val input : ?latency:int -> label:string -> precision:Precision.t -> unit -> t
 val constant : ?value:int -> label:string -> precision:Precision.t -> unit -> t
+val constant_bits : ?value:Bits.t -> label:string -> precision:Precision.t -> unit -> t
+val unsigned_constant : int -> t
 
 val generic_function
   :  ?label:string
   -> metadata:Function.Metadata.t
+  -> shared:bool
+  -> t list
+  -> t list
+
+(** Like [generic_function], but for functions with exactly one output. Avoids the need to
+    wrap/unwrap lists at every call site. *)
+val generic_function_single
+  :  ?label:string
+  -> tag:string
+  -> latency:int
+  -> infer_output_precision:(Precision.t list -> Precision.t)
+  -> create:Function.Create.single
+  -> propagate_input_overflows:Function.Propagate_input_overflows.t option
   -> shared:bool
   -> t list
   -> t

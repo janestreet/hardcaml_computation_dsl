@@ -12,3 +12,6 @@ val gte : ?shared:bool -> ?label:string -> Node.t -> Node.t -> Node.t
 
 val is_zero : Node.t -> Node.t
 val is_not_zero : Node.t -> Node.t
+val greater_than_zero : Node.t -> Node.t
+val abs : Node.t -> Node.t
+val max : Node.t -> Node.t -> Node.t

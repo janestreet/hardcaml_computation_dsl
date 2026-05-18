@@ -21,11 +21,7 @@ module Make (To_test : To_test) = struct
         ~config:Cyclesim.Config.trace_all
         (hierarchical ~build_mode:Simulation scope)
     in
-    if waves
-    then (
-      let waves, sim = Waveform.create sim in
-      Some waves, sim)
-    else None, sim
+    Cyclesim.Waveform.create_if ~enabled:waves sim
   ;;
 
   (* Post-clear cycle counter. *)

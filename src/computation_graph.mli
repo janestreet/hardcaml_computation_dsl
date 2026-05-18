@@ -62,11 +62,10 @@ end
 module Node_metadata : sig
   type t = private
     { endpoints : Start_and_end_cycles.t option
-    ; input_precisions : Precision.t list
-    ; output_precision : Precision.t
-    ; mutable output : Signal.t Function.Output.t option
-    (** This should only be [None] when the graph is initially constructed; not during the
-        [wire_up] phase. *)
+    ; mutable output : Signal.t Function.Data.t list
+    (** Empty when the graph is initially constructed; populated during the [wire_up]
+        phase. For [Function] nodes, this list has one element per output. For all other
+        node types, it has exactly one element. *)
     }
   [@@deriving fields ~getters]
 end

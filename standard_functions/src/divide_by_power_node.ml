@@ -79,7 +79,7 @@ struct
     let ~quotient, ~error, ~division_output_not_multiple:_ =
       divide scope ~clocking ~build_mode ~input_precisions inputs
     in
-    { Output.q = quotient; overflow = error }
+    { Data.q = quotient; overflow = error }
   ;;
 
   let create_is_divisible_only
@@ -105,7 +105,7 @@ struct
     let ~quotient:_, ~error:_, ~division_output_not_multiple =
       divide scope ~clocking ~build_mode ~input_precisions inputs
     in
-    { Output.q = Signal.( ~: ) division_output_not_multiple
+    { Data.q = Signal.( ~: ) division_output_not_multiple
     ; overflow =
         Signal.gnd (* The division is sized such that overflow is not possible. *)
     }
@@ -135,15 +135,13 @@ let node
       let check_for_error = check_for_error
     end)
   in
-  Node.generic_function
+  Node.generic_function_single
     ?label
-    ~metadata:
-      { tag
-      ; latency = rom_latency + multiply_latency
-      ; infer_output_precision = M.infer_output_precision
-      ; create = M.create
-      ; propagate_input_overflows = None
-      }
+    ~tag
+    ~latency:(rom_latency + multiply_latency)
+    ~infer_output_precision:M.infer_output_precision
+    ~create:M.create
+    ~propagate_input_overflows:None
     ~shared
     [ dividend; pow ]
 ;;
@@ -191,15 +189,13 @@ let verify
         multiplication and check that it equals the original dividend. *)
      let pow = -pow |> resize_to_pow in
      let multiplication =
-       Node.generic_function
+       Node.generic_function_single
          ?label
-         ~metadata:
-           { tag
-           ; latency = rom_latency + multiply_latency
-           ; infer_output_precision = M.infer_output_precision
-           ; create = M.create
-           ; propagate_input_overflows = None
-           }
+         ~tag
+         ~latency:(rom_latency + multiply_latency)
+         ~infer_output_precision:M.infer_output_precision
+         ~create:M.create
+         ~propagate_input_overflows:None
          ~shared
          [ quotient; pow ]
      in
@@ -230,15 +226,13 @@ let is_divisible
   in
   let inputs = [ dividend; pow ] in
   M.validate_input_precisions (List.map inputs ~f:Node.precision);
-  Node.generic_function
+  Node.generic_function_single
     ?label
-    ~metadata:
-      { tag
-      ; latency = rom_latency + multiply_latency
-      ; infer_output_precision = Fn.const Precision.bool
-      ; create = M.create_is_divisible_only
-      ; propagate_input_overflows = None
-      }
+    ~tag
+    ~latency:(rom_latency + multiply_latency)
+    ~infer_output_precision:(Fn.const Precision.bool)
+    ~create:M.create_is_divisible_only
+    ~propagate_input_overflows:None
     ~shared
     inputs
 ;;

@@ -31,8 +31,10 @@ module Input = struct
   end
 end
 
-(** Every node has a single output. *)
-module Output = Data
+(** A function can have multiple outputs. *)
+module Output = struct
+  type t = Hardcaml.Signal.t Data.t list
+end
 
 (** This is the create type of an implementation of a [Function] - users of the DSL can
     write arbitrary functions that expose a [Create.t] and plug into this framework. *)
@@ -43,7 +45,16 @@ module Create = struct
     -> build_mode:Hardcaml.Build_mode.t
     -> input_precisions:Precision.t list
     -> Input.t
-    -> Hardcaml.Signal.t Output.t
+    -> Output.t
+  [@@deriving sexp_of]
+
+  type single =
+    Hardcaml.Scope.t
+    -> clocking:Hardcaml.Signal.t Hardcaml.Clocking.t
+    -> build_mode:Hardcaml.Build_mode.t
+    -> input_precisions:Precision.t list
+    -> Input.t
+    -> Hardcaml.Signal.t Data.t
   [@@deriving sexp_of]
 end
 
@@ -68,6 +79,12 @@ module Propagate_input_overflows = struct
   ;;
 end
 
+(** Per-output overflow propagation overrides. Each element corresponds to one output of
+    the function. *)
+module Propagate_input_overflows_multi = struct
+  type t = Propagate_input_overflows.t option list [@@deriving sexp_of]
+end
+
 module Tag = String
 
 (** Defines all of the function-associated information that the DSL needs to construct the
@@ -76,10 +93,14 @@ module Metadata = struct
   type t =
     { tag : Tag.t (** Unique identifier for the function. *)
     ; latency : int (** Latency of the function. *)
-    ; infer_output_precision : Precision.t list -> Precision.t
-    (** Infer the output precision of the function, given all of the input precisions. *)
+    ; infer_output_precision : Precision.t list -> Precision.t list
+    (** Infer the output precisions of the function, given all of the input precisions.
+        Returns one precision per output. *)
     ; create : Create.t (** Create function. *)
-    ; propagate_input_overflows : Propagate_input_overflows.t option
+    ; propagate_input_overflows : Propagate_input_overflows_multi.t
+    (** Per-output overflow propagation overrides. Must have the same length as the number
+        of outputs. Each element can optionally override the default behavior (of just
+        pipelining and OR'ing together all of the input overflow signals). *)
     }
   [@@deriving sexp_of]
 
@@ -92,7 +113,7 @@ end
 module IO = struct
   type t =
     { i : Input.Full.t
-    ; o : Hardcaml.Signal.t Output.t
+    ; o : Output.t
     }
 end
 
@@ -112,6 +133,7 @@ module type S_arg = sig
 end
 
 module type Function = sig
+  module Data = Data
   module Tag = Tag
   module Metadata = Metadata
   module Input = Input
@@ -119,6 +141,7 @@ module type Function = sig
   module IO = IO
   module Create = Create
   module Propagate_input_overflows = Propagate_input_overflows
+  module Propagate_input_overflows_multi = Propagate_input_overflows_multi
 
   module type S_arg = S_arg
   module type S = S

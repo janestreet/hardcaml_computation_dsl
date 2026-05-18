@@ -59,7 +59,7 @@ struct
              inputs.dynamic_inputs
              dynamic_inputs
              port_widths
-             ~f:(fun x dynamic_input width -> x := of_bigint dynamic_input ~width));
+             ~f:(fun x dynamic_input width -> x := of_bigint_trunc dynamic_input ~width));
          Cyclesim.cycle sim;
          inputs.start := gnd;
          assert (to_bool !(outputs.valid));

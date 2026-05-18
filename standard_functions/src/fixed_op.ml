@@ -272,7 +272,7 @@ struct
     in
     (* All of these operations resize appropriately so as not to overflow - the user will
        use [resize] to potentially overflow their operations, afterwards. *)
-    { Function.Output.q = Fixed_point.signal q; overflow = Signal.gnd }
+    { Function.Data.q = Fixed_point.signal q; overflow = Signal.gnd }
   ;;
 
   let propagate_input_overflows =
@@ -298,9 +298,13 @@ let node ~op ?(shared = false) ?label ?(attributes = []) ~latency inputs =
       let attributes = attributes
     end) in
   validate_input_precisions (List.map inputs ~f:Node.precision);
-  Node.generic_function
+  Node.generic_function_single
     ?label
-    ~metadata:{ tag; latency; infer_output_precision; create; propagate_input_overflows }
+    ~tag
+    ~latency
+    ~infer_output_precision
+    ~create
+    ~propagate_input_overflows
     ~shared
     inputs
 ;;

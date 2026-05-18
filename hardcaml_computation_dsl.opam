@@ -14,6 +14,7 @@ depends: [
   "ocaml" {>= "5.1.0"}
   "bignum"
   "core"
+  "expect_test_helpers_base"
   "expect_test_helpers_core"
   "hardcaml"
   "hardcaml_axi"
@@ -25,10 +26,11 @@ depends: [
   "n_ary"
   "ppx_hardcaml"
   "ppx_jane"
+  "re2"
   "dune"                     {>= "3.17.0"}
   "zarith"                   {= "1.12+ox"}
 ]
-available: arch != "arm32" & arch != "x86_32"
+available: arch != "x86_32"
 synopsis: "Hardcaml computation DSL."
 description: "
 The Hardcaml computation DSL, which allows for describing a graph of fixed-precision
