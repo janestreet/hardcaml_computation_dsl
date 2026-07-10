@@ -28,8 +28,10 @@ struct
         ; infer_output_precision = Fn.const output_precisions
         ; create =
             (fun scope ~clocking ~build_mode ~input_precisions:_ inputs ->
-              let in1_signals, rest = List.split_n inputs (List.length in1_tags) in
-              let in2_signals, in3_signals = List.split_n rest (List.length in2_tags) in
+              let #(in1_signals, rest) = List.split_n inputs (List.length in1_tags) in
+              let #(in2_signals, in3_signals) =
+                List.split_n rest (List.length in2_tags)
+              in
               let in1 = List.zip_exn in1_tags in1_signals |> In1.of_alist in
               let in2 = List.zip_exn in2_tags in2_signals |> In2.of_alist in
               let in3 = List.zip_exn in3_tags in3_signals |> In3.of_alist in

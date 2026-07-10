@@ -324,16 +324,14 @@ module Config = struct
   let signedness = Signedness.Signed
 end
 
-module%test
-  [@name "Default Config, with [check_for_error = false]"] [@tags "runtime5-only"] _ =
-struct
+module%test [@name "Default Config, with [check_for_error = false]"] _ = struct
   open Make (struct
       include Config
 
       let check_for_error = false
     end)
 
-  let%expect_test ("basic test" [@tags "runtime5-only"]) =
+  let%expect_test "basic test" =
     let inputs =
       Quickcheck.Generator.generate
         (gen_systematic ~pow:2)
@@ -393,25 +391,23 @@ struct
       |}]
   ;;
 
-  let%expect_test ("comprehensive systematic test" [@tags "runtime5-only"]) =
+  let%expect_test "comprehensive systematic test" =
     Quickcheck.test ~trials:5 (generate_inputs ~systematic:true) ~f:test
   ;;
 
-  let%expect_test ("randomized quickchecks " [@tags "runtime5-only"]) =
+  let%expect_test "randomized quickchecks " =
     Quickcheck.test ~trials:30 (generate_inputs ~systematic:false) ~f:test
   ;;
 end
 
-module%test
-  [@name "Default Config, with [check_for_error = true]"] [@tags "runtime5-only"] _ =
-struct
+module%test [@name "Default Config, with [check_for_error = true]"] _ = struct
   open Make (struct
       include Config
 
       let check_for_error = true
     end)
 
-  let%expect_test ("basic test" [@tags "runtime5-only"]) =
+  let%expect_test "basic test" =
     let inputs =
       Quickcheck.Generator.generate
         (gen_systematic ~pow:2)
@@ -562,18 +558,16 @@ struct
       |}]
   ;;
 
-  let%expect_test ("comprehensive systematic test" [@tags "runtime5-only"]) =
+  let%expect_test "comprehensive systematic test" =
     Quickcheck.test ~trials:1 (generate_inputs ~systematic:true) ~f:test
   ;;
 
-  let%expect_test ("randomized quickchecks " [@tags "runtime5-only"]) =
+  let%expect_test "randomized quickchecks " =
     Quickcheck.test ~trials:30 (generate_inputs ~systematic:false) ~f:test
   ;;
 end
 
-module%test
-  [@name "Default Config, with [signedness = Unsigned]"] [@tags "runtime5-only"] _ =
-struct
+module%test [@name "Default Config, with [signedness = Unsigned]"] _ = struct
   open Make (struct
       include Config
 
@@ -584,7 +578,7 @@ struct
   (* Note: We can't add tests that show (error true) but (division_output_not_multiple
      false), because the two errors are waterfalled. ie. the value of
      [division_output_not_multiple] is only valid if [division_input_too_big] is false. *)
-  let%expect_test ("basic test" [@tags "runtime5-only"]) =
+  let%expect_test "basic test" =
     let inputs =
       Quickcheck.Generator.generate
         (gen_systematic ~pow:2)
@@ -676,11 +670,11 @@ struct
       |}]
   ;;
 
-  let%expect_test ("comprehensive systematic test" [@tags "runtime5-only"]) =
+  let%expect_test "comprehensive systematic test" =
     Quickcheck.test ~trials:1 (generate_inputs ~systematic:true) ~f:test
   ;;
 
-  let%expect_test ("randomized quickchecks " [@tags "runtime5-only"]) =
+  let%expect_test "randomized quickchecks " =
     Quickcheck.test ~trials:30 (generate_inputs ~systematic:false) ~f:test
   ;;
 end

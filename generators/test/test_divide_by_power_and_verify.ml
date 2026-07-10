@@ -3,13 +3,13 @@ open Tester.Make (Divide_by_power_and_verify)
 
 (*=
    {[
-     let%expect_test ("Dump the dotfile" [@tags "runtime5-only"]) =
+     let%expect_test "Dump the dotfile" =
        Divide_by_power_and_verify.For_debug.print ();;
    }]
 *)
 
-let%expect_test ("Several handwritten tests with overflows, non-multiple ticks, and \
-                  positive and negative powers." [@tags "runtime5-only"])
+let%expect_test "Several handwritten tests with overflows, non-multiple ticks, and \
+                 positive and negative powers."
   =
   print_s [%message (Divide_by_power_and_verify.latency : int)];
   [%expect {| (Divide_by_power_and_verify.latency 8) |}];
@@ -84,7 +84,7 @@ let quickcheck ?(min_num_computations = 50) ?(max_num_computations = 100) ~trial
     run_test ~static_inputs ~dynamic_inputs_list ())
 ;;
 
-let%expect_test ("quickcheck" [@tags "runtime5-only"]) =
+let%expect_test "quickcheck" =
   quickcheck ~trials:20 ();
   [%expect {| |}]
 ;;

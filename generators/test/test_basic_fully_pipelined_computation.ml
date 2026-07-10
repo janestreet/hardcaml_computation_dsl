@@ -1,11 +1,7 @@
 open Core
 open Tester.Make (Basic_fully_pipelined_computation)
 
-let%expect_test ("Dump the dotfile" [@tags "runtime5-only"]) =
-  if false then Basic_fully_pipelined_computation.For_debug.print ()
-;;
-
-let%expect_test ("basic test" [@tags "runtime5-only"]) =
+let%expect_test "basic test" =
   print_s [%message (Basic_fully_pipelined_computation.latency : int)];
   [%expect {| (Basic_fully_pipelined_computation.latency 2) |}];
   run_test
@@ -54,7 +50,7 @@ let quickcheck ?(min_num_computations = 50) ?(max_num_computations = 100) ~trial
     run_test ~static_inputs ~dynamic_inputs_list ())
 ;;
 
-let%expect_test ("quickcheck" [@tags "runtime5-only"]) =
+let%expect_test "quickcheck" =
   quickcheck ~trials:10 ();
   [%expect {| |}]
 ;;

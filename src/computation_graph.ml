@@ -298,7 +298,7 @@ module Harden = struct
           | Function_output_buffer _ -> assert false
         in
         let outputs =
-          N_ary.List2.mapi_exn qs overflows ~f:(fun i q overflow ->
+          List.mapi (List.zip_exn qs overflows) ~f:(fun i (q, overflow) ->
             let suffix = if List.length qs > 1 then [%string "%{i#Int}$"] else "" in
             { Function.Data.q = q -- [%string "%{(Node.label node)}$output$%{suffix}q"]
             ; overflow =
@@ -312,7 +312,10 @@ module Harden = struct
   let rec pipeline_with_name scope ~name ?(attributes = []) clocking ~n ?enable d =
     let ( -- ) = Scope.naming scope in
     let maybe_add_attributes s = List.fold attributes ~init:s ~f:Signal.add_attribute in
-    if n = 0
+    if n < 0
+    then
+      raise_s [%message "[pipeline_with_name] cannot accept a negative value" (n : int)]
+    else if n = 0
     then d
     else
       maybe_add_attributes
@@ -367,10 +370,9 @@ module Harden = struct
         List.map parent_internals ~f:(fun v -> List.nth_exn v.output input_function_index)
       | _ -> List.map2_exn parents parent_internals ~f:get_single_output_exn
     in
-    N_ary.List2.mapi_exn
-      parent_internals
-      parent_outputs
-      ~f:(fun i parent_internal parent_output ->
+    List.mapi
+      (List.zip_exn parent_internals parent_outputs)
+      ~f:(fun i (parent_internal, parent_output) ->
         match node_internal.endpoints with
         | None ->
           if not (all_parents_are_constant ~internal_by_node:t.internal_by_node ~node)

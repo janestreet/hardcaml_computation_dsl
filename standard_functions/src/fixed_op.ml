@@ -154,7 +154,9 @@ end
 let rec pipeline_with_name scope ~name ?(attributes = []) clocking ~n ?enable d =
   let ( -- ) = Scope.naming scope in
   let maybe_add_attributes s = List.fold attributes ~init:s ~f:Signal.add_attribute in
-  if n = 0
+  if n < 0
+  then raise_s [%message "[pipeline_with_name] cannot accept a negative value" (n : int)]
+  else if n = 0
   then d
   else
     maybe_add_attributes
@@ -317,6 +319,8 @@ let mux ?label cond values = node ~op:Mux ~shared:false ?label ~latency:0 (cond 
 let mux2 ?label cond if_true if_false = mux ?label cond [ if_false; if_true ]
 
 let pipeline ?attributes ~label ~n input =
+  if n < 0
+  then raise_s [%message "[Fixed_op.pipeline] cannot accept a negative value" (n : int)];
   node ?attributes ~shared:false ~op:Pipeline ~label ~latency:n [ input ]
 ;;
 

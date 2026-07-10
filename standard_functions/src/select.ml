@@ -20,7 +20,7 @@ struct
         [%message
           "Select has to have even number of inputs! (With_valid list)"
             (tag : Function_tag.t)];
-    let valids, values = List.split_n input_precisions (n / 2) in
+    let #(valids, values) = List.split_n input_precisions (n / 2) in
     (match List.all_equal valids ~equal:Precision.equal with
      | Some v ->
        if not (Precision.equal v Precision.bool)
@@ -52,7 +52,7 @@ struct
     in
     assert (List.length inputs = List.length input_precisions);
     let n = List.length inputs in
-    let valids, values = List.split_n inputs (n / 2) in
+    let #(valids, values) = List.split_n inputs (n / 2) in
     let with_valids =
       List.map2_exn valids values ~f:(fun valid value -> { With_valid.valid; value })
     in
@@ -66,7 +66,7 @@ struct
   let propagate_input_overflows (inputs : Function.Input.Full.t) =
     let open Signal in
     let n = List.length inputs in
-    let valids, values = List.split_n inputs (n / 2) in
+    let #(valids, values) = List.split_n inputs (n / 2) in
     let with_valids =
       List.map2_exn
         valids

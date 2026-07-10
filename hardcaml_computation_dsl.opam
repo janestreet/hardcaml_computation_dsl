@@ -28,9 +28,12 @@ depends: [
   "ppx_jane"
   "re2"
   "dune"                     {>= "3.17.0"}
-  "zarith"                   {= "1.12+ox"}
+  "zarith"                   {>= "1.11"}
 ]
 available: arch != "x86_32"
+conflicts: [
+  "oxcaml-compiler" {< "5.2.0minus39"}
+]
 synopsis: "Hardcaml computation DSL."
 description: "
 The Hardcaml computation DSL, which allows for describing a graph of fixed-precision
